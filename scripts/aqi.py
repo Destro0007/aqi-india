@@ -128,7 +128,7 @@ def build_model(rows):
             st["time"] = t
 
     co = [s["p"]["CO"]["avg"] for s in stations.values() if "CO" in s["p"]]
-    raw_conc = bool(co) and statistics.median(co) < 6  # CO sub-index is rarely that low everywhere
+    raw_conc = bool(co) and statistics.median(co) < 6 and not any(r.get("source") == "openaq" for r in rows)  # CO sub-index is rarely that low everywhere
     if raw_conc:
         for s in stations.values():
             for pid, v in s["p"].items():
@@ -174,4 +174,5 @@ def build_model(rows):
         n = sum(len(c["stations"]) for c in st["cities"])
         st["aqi"] = int(round(sum(s["aqi"] for c in st["cities"] for s in c["stations"]) / n))
     return {"stations": out, "cities": sorted(cities.values(), key=lambda c: -c["aqi"]),
-            "states": sorted(states.values(), key=lambda s: s["name"]), "raw_conc": raw_conc}
+            "states": sorted(states.values(), key=lambda s: s["name"]), "raw_conc": raw_conc,
+            "source": "openaq" if any(r.get("source") == "openaq" for r in rows) else "datagov"}

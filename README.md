@@ -11,9 +11,7 @@ data.gov.in (`scripts/fetch.py`), builds the pages (`scripts/build.py`),
 publishes them to Cloudflare Pages and pings IndexNow. A rolling 8-day history
 of city AQI is kept in the Actions cache for the trend chart.
 
-**Data:** "Real time Air Quality Index from various locations", Central
-Pollution Control Board, on data.gov.in, under the Government Open Data
-License – India (commercial use allowed with attribution, shown in the footer).
+**Data:** CPCB monitoring stations via the OpenAQ API (`scripts/openaq.py`, needs `OPENAQ_API_KEY`; data.gov.in refuses GitHub's servers). `scripts/fetch.py` (data.gov.in, Government Open Data License – India) is kept as a fallback for runs from India.
 
 ## Settings (`config.json`)
 
