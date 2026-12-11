@@ -41,7 +41,7 @@ STATE_ABBR = {"UP": "Uttar Pradesh", "MP": "Madhya Pradesh", "HR": "Haryana", "R
               "JK": "Jammu and Kashmir", "KA": "Karnataka", "GJ": "Gujarat", "PB": "Punjab", "BR": "Bihar", "OD": "Odisha"}
 STATE_NAMES = {v.lower() for v in STATE_ABBR.values()} | {"kerala", "delhi", "assam", "telangana", "jharkhand",
                "chhattisgarh", "goa", "tripura", "mizoram", "meghalaya", "nagaland", "sikkim", "manipur", "puducherry"}
-CITY_FIX = {"new delhi": "Delhi", "gurgaon": "Gurugram", "bangalore": "Bengaluru", "bombay": "Mumbai",
+CITY_FIX = {"new delhi": "Delhi", "du": "Delhi", "gurgaon": "Gurugram", "bangalore": "Bengaluru", "bombay": "Mumbai",
             "calcutta": "Kolkata", "madras": "Chennai", "navi mumbai": "Navi Mumbai", "greater noida": "Greater Noida"}
 STATE_FIX = {"Gurugram": "Haryana", "Bengaluru": "Karnataka", "Bhiwadi": "Rajasthan", "Greater Noida": "Uttar Pradesh",
              "Navi Mumbai": "Maharashtra", "Delhi": "Delhi", "Mysuru": "Karnataka", "Kalaburagi": "Karnataka",
