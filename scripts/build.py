@@ -15,6 +15,7 @@ from aqi import BANDS, POLLUTANTS, band, build_model, index_to_pm25  # noqa: E40
 from common import (INDEXNOW_KEY, ROOT, SITE_NAME, SITE_URL, UPI_ID, REFERRAL_TEXT, VERIFY,  # noqa: E402
                     esc, offer_for, upi_link)
 
+SOURCE_NOTE = [""]
 IST = timezone(timedelta(hours=5, minutes=30))
 RESERVED = {"about", "assets", "og", "sitemap", "robots", "404", "state"}
 
@@ -114,9 +115,7 @@ def page(path, title, desc, body, level=2, extra_head="", scripts=""):
 <style>{CSS}</style></head><body><div class="wrap">
 <header class="top"><a href="/">{art.LOGO}<span class="brand">Saans</span><small>· India AQI today</small></a></header>
 {body}
-<footer>Data: Central Pollution Control Board (CPCB) real-time AQI via <a href="https://data.gov.in" rel="noopener">data.gov.in</a>,
-used under the Government Open Data License – India. Readings are 24-hour averages per pollutant and may differ from other apps.
-Not medical advice. · <a href="/about/">About &amp; AQI scale</a> · <a href="/">All cities</a></footer>
+<footer>{SOURCE_NOTE[0]} Not medical advice. · <a href="/about/">About &amp; AQI scale</a> · <a href="/">All cities</a></footer>
 </div><script>{JS}{scripts}</script></body></html>"""
 
 
@@ -345,10 +344,9 @@ def about_page():
             '24 hours. The highest sub-index is the station\'s AQI, as long as PM2.5 or PM10 is measured. A city\'s AQI is '
             'the average of its stations.</p></div>'
             f'<div class="card"><h2>What each level means</h2><div class="scale" style="gap:10px">{rows}</div></div>'
-            '<div class="card"><h2>Data and licence</h2><p>Source: "Real time Air Quality Index from various locations", '
-            'Central Pollution Control Board, Ministry of Environment, Forest and Climate Change, published on '
-            '<a href="https://data.gov.in">data.gov.in</a> under the Government Open Data License – India. '
-            'Saans is an independent site and is not affiliated with CPCB.</p></div>')
+            f'<div class="card"><h2>Data and licence</h2><p>{SOURCE_NOTE[0]}</p><p>Readings come from the Central Pollution '
+            'Control Board\'s Continuous Ambient Air Quality Monitoring network (Ministry of Environment, Forest and Climate '
+            'Change). Saans is an independent site and is not affiliated with CPCB or OpenAQ.</p></div>')
     return page("/about/", "About Saans – India AQI scale explained", "What India's AQI levels mean, how the AQI is "
                 "calculated, and where the data comes from.", body, 1)
 
@@ -370,6 +368,14 @@ def update_history(path, cities, stamp):
 def main(raw_path, site, hist_path=None, manifest_path=None):
     rows = json.load(open(raw_path, encoding="utf-8"))
     m = build_model(rows)
+    SOURCE_NOTE[0] = (
+        'Data: Central Pollution Control Board (CPCB) monitoring stations, via '
+        '<a href="https://openaq.org" rel="noopener">OpenAQ</a>. AQI uses CPCB breakpoints on recent hourly readings '
+        '(24-hour average, 8-hour for CO and ozone) and may differ slightly from official figures.'
+        if m["source"] == "openaq" else
+        'Data: Central Pollution Control Board (CPCB) real-time AQI via <a href="https://data.gov.in" rel="noopener">'
+        'data.gov.in</a>, used under the Government Open Data License – India. Readings are 24-hour averages per '
+        'pollutant and may differ from other apps.')
     if len(m["cities"]) < 20:
         sys.exit(f"Only {len(m['cities'])} cities parsed; not publishing")
     for c in m["cities"]:
