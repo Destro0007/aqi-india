@@ -16,6 +16,18 @@ from common import (INDEXNOW_KEY, ROOT, SITE_NAME, SITE_URL, UPI_ID, REFERRAL_TE
                     esc, offer_for, upi_link)
 
 SOURCE_NOTE = [""]
+
+# Sister sites (all free, same owner): shown in the footer so visitors find the others.
+NETWORK = [
+    ("🏦", "IFSC code finder", "https://destro0007.github.io/ifsc-code-finder/"),
+    ("📸", "Exam photo & signature resizer", "https://exam-photo-resizer.pages.dev/"),
+    ("📈", "Mutual fund NAV today", "https://mf-nav-today.pages.dev/"),
+    ("🧾", "UPI QR poster maker", "https://upi-qr-maker.pages.dev/"),
+    ("📰", "Daily current affairs PDF", "https://daily-current-affairs-pdf.pages.dev/"),
+    ("🌫️", "India AQI today", "https://india-aqi-today.pages.dev/"),
+]
+NETWORK_HTML = " · ".join(f'<a href="{u}" rel="noopener">{e} {n.replace("&", "&amp;")}</a>' for e, n, u in NETWORK
+                          if "india-aqi-today" not in u)
 IST = timezone(timedelta(hours=5, minutes=30))
 RESERVED = {"about", "assets", "og", "sitemap", "robots", "404", "state"}
 
@@ -115,7 +127,7 @@ def page(path, title, desc, body, level=2, extra_head="", scripts=""):
 <style>{CSS}</style></head><body><div class="wrap">
 <header class="top"><a href="/">{art.LOGO}<span class="brand">Saans</span><small>· India AQI today</small></a></header>
 {body}
-<footer>{SOURCE_NOTE[0]} Not medical advice. · <a href="/about/">About &amp; AQI scale</a> · <a href="/">All cities</a></footer>
+<footer>{SOURCE_NOTE[0]} Not medical advice. · <a href="/about/">About &amp; AQI scale</a> · <a href="/">All cities</a><br><br><b>More free tools:</b> {NETWORK_HTML}</footer>
 </div><script>{JS}{scripts}</script></body></html>"""
 
 
@@ -323,6 +335,9 @@ def home_page(m, stamp):
             f'<div class="two"><div class="card"><h2>😷 Most polluted now</h2><ul class="list">{"".join(map(li, worst))}</ul></div>'
             f'<div class="card"><h2>🌿 Cleanest air now</h2><ul class="list">{"".join(map(li, best))}</ul></div></div>'
             + share_block("Check your city's air quality right now, live from CPCB stations 👇", SITE_URL + "/", "India's")
+            + ('<div class="card"><h2>📷 Today\'s air card</h2><p class="sub" style="margin:0 0 10px">Most polluted and '
+               'cleanest cities as one picture, ready for WhatsApp Status or your family group.</p>'
+               '<a class="btn ghost" href="/today.png" download="india-air-today.png">Download today\'s card</a></div>')
             + f'<div class="card"><h2>Cities by AQI level</h2><div class="scale">{dist}</div></div>'
             f'<div class="card"><h2>States</h2><div class="grid">{states}</div></div>'
             f'<div class="card"><h2>All cities</h2><div class="grid">{allc}</div></div>' + offer_block("home"))
@@ -349,6 +364,27 @@ def about_page():
             'Change). Saans is an independent site and is not affiliated with CPCB or OpenAQ.</p></div>')
     return page("/about/", "About Saans – India AQI scale explained", "What India's AQI levels mean, how the AQI is "
                 "calculated, and where the data comes from.", body, 1)
+
+
+def write_post_feed(site, cities, stamp):
+    """today.png (shareable card) and post.json (today's post for the Telegram channel robot)."""
+    photo = None
+    try:
+        from card import make_card
+        make_card(cities, stamp, SITE_URL, os.path.join(site, "today.png"))
+        photo = f"{SITE_URL}/today.png?d={stamp.strftime('%Y%m%d%H')}"
+    except ImportError:
+        print("Pillow not installed: skipping today.png")
+    worst, best = cities[:5], sorted(cities, key=lambda c: c["aqi"])[:5]
+    line = lambda n, c: f"{n}. {c['name']}: {c['aqi']} ({band(c['aqi'])['name']})"
+    text = "\n".join([f"🌫️ India air today · {stamp.strftime('%-d %B, %-I %p')}", "", "😷 Most polluted"]
+                     + [line(n, c) for n, c in enumerate(worst, 1)] + ["", "🌿 Cleanest"]
+                     + [line(n, c) for n, c in enumerate(best, 1)]
+                     + ["", "Check your city live, with health tips:", SITE_URL + "/"])
+    post = {"id": f"aqi-{stamp.strftime('%Y-%m-%d')}", "date": stamp.strftime("%Y-%m-%d"), "photo": photo,
+            "text": text[:1024], "button": {"text": "🔎 Check your city", "url": SITE_URL + "/"}, "polls": []}
+    with open(os.path.join(site, "post.json"), "w", encoding="utf-8") as fh:
+        json.dump({"site": SITE_URL, "posts": [post]}, fh, ensure_ascii=False, indent=1)
 
 
 def update_history(path, cities, stamp):
@@ -414,6 +450,7 @@ def main(raw_path, site, hist_path=None, manifest_path=None):
         shutil.copytree(assets, site, dirs_exist_ok=True)
     if INDEXNOW_KEY:
         open(os.path.join(site, f"{INDEXNOW_KEY}.txt"), "w").write(INDEXNOW_KEY)
+    write_post_feed(site, m["cities"], stamp)
     lastmod = stamp.strftime("%Y-%m-%d")
     urls = list(manifest) + [f"{SITE_URL}/about/"]
     with open(os.path.join(site, "sitemap.xml"), "w") as fh:
