@@ -36,12 +36,17 @@ AGENCY_STATE = {
     "JKSPCB": "Jammu and Kashmir", "GSPCB": "Goa", "PPCC": "Puducherry", "CPCC": "Chandigarh", "BSPCB-B": "Bihar",
     "MoEFCC": "", "CPCB": "", "IMD": "", "IITM": "", "SAFAR": "",
 }
+STATE_ABBR = {"UP": "Uttar Pradesh", "MP": "Madhya Pradesh", "HR": "Haryana", "RJ": "Rajasthan", "MH": "Maharashtra",
+              "WB": "West Bengal", "TN": "Tamil Nadu", "AP": "Andhra Pradesh", "UK": "Uttarakhand", "HP": "Himachal Pradesh",
+              "JK": "Jammu and Kashmir", "KA": "Karnataka", "GJ": "Gujarat", "PB": "Punjab", "BR": "Bihar", "OD": "Odisha"}
+STATE_NAMES = {v.lower() for v in STATE_ABBR.values()} | {"kerala", "delhi", "assam", "telangana", "jharkhand",
+               "chhattisgarh", "goa", "tripura", "mizoram", "meghalaya", "nagaland", "sikkim", "manipur", "puducherry"}
 CITY_FIX = {"new delhi": "Delhi", "gurgaon": "Gurugram", "bangalore": "Bengaluru", "bombay": "Mumbai",
             "calcutta": "Kolkata", "madras": "Chennai", "navi mumbai": "Navi Mumbai", "greater noida": "Greater Noida"}
 STATE_FIX = {"Gurugram": "Haryana", "Bengaluru": "Karnataka", "Bhiwadi": "Rajasthan", "Greater Noida": "Uttar Pradesh",
              "Navi Mumbai": "Maharashtra", "Delhi": "Delhi", "Mysuru": "Karnataka", "Kalaburagi": "Karnataka",
              "Belagavi": "Karnataka", "Vijayapura": "Karnataka", "Prayagraj": "Uttar Pradesh", "Thoothukudi": "Tamil Nadu",
-             "Puducherry": "Puducherry", "Thiruvananthapuram": "Kerala", "Kochi": "Kerala", "Aizawl": "Mizoram"}
+             "Puducherry": "Puducherry", "Panchgaon": "Haryana", "Pimpri-Chinchwad": "Maharashtra", "Thrissur": "Kerala", "Thiruvananthapuram": "Kerala", "Kochi": "Kerala", "Aizawl": "Mizoram"}
 
 
 def get(path, params, key, tries=5):
@@ -77,11 +82,14 @@ def pages(path, params, key, limit=1000, max_pages=80):
 def split_name(name):
     """'Anand Vihar, Delhi - DPCC' -> ('Anand Vihar', 'Delhi', 'DPCC')."""
     agency = ""
-    m = re.match(r"^(.*?)\s+-\s+([A-Za-z][A-Za-z .&-]{1,25})$", name.strip())
+    m = re.match(r"^(.*?)\s*-\s+([A-Za-z][A-Za-z .&-]{1,25})$", name.strip())
     if m:
         name, agency = m.group(1), m.group(2).strip()
     parts = [p.strip() for p in name.split(",") if p.strip()]
-    city = parts[-1] if len(parts) > 1 else ""
+    if len(parts) > 2 and (parts[-1].upper() in STATE_ABBR or parts[-1].lower() in STATE_NAMES):
+        agency = agency or parts[-1].upper()
+        parts = parts[:-1]
+    city = parts[-1] if parts else ""
     return name.strip(), city, agency
 
 
@@ -90,7 +98,8 @@ def place(loc):
     city = city or (loc.get("locality") or "")
     city = re.sub(r"\s+", " ", city).strip()
     city = CITY_FIX.get(city.lower(), city.title() if city.isupper() or city.islower() else city)
-    state = STATE_FIX.get(city) or CITY_STATES.get(city.lower()) or AGENCY_STATE.get(agency, "")
+    state = (STATE_FIX.get(city) or CITY_STATES.get(city.lower()) or STATE_ABBR.get(agency.upper(), "")
+             or AGENCY_STATE.get(agency, "") or next((v for k, v in AGENCY_STATE.items() if k and k in agency), ""))
     return full, city, state
 
 
@@ -99,7 +108,7 @@ def fetch(key, store_path):
     for loc in pages("/locations", {"iso": "IN", "monitor": "true"}, key):
         prov = ((loc.get("provider") or {}).get("name") or "")
         last = ((loc.get("datetimeLast") or {}).get("utc") or "")
-        if loc.get("isMobile") or not last:
+        if loc.get("isMobile") or not last or prov.lower() == "airnow":  # AirNow repeats US embassy monitors
             continue
         if datetime.fromisoformat(last.replace("Z", "+00:00")) < datetime.now(timezone.utc) - timedelta(days=2):
             continue
