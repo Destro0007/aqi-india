@@ -127,7 +127,7 @@ def page(path, title, desc, body, level=2, extra_head="", scripts=""):
 <style>{CSS}</style></head><body><div class="wrap">
 <header class="top"><a href="/">{art.LOGO}<span class="brand">Saans</span><small>· India AQI today</small></a></header>
 {body}
-<footer>{SOURCE_NOTE[0]} Not medical advice. · <a href="/about/">About &amp; AQI scale</a> · <a href="/">All cities</a><br><br><b>More free tools:</b> {NETWORK_HTML}</footer>
+<footer>{SOURCE_NOTE[0]} Not medical advice. · <a href="/about/">About &amp; AQI scale</a> · <a href="/">All cities</a><br><br><b>📘 Exam &amp; job kits:</b> <a href=https://topmate.io/gulzar_ahmed14 rel=noopener>2027 exam planner, fresher resume kit, 90 AI prompts (from ₹49)</a><br><b>More free tools:</b> {NETWORK_HTML}</footer>
 </div><script>{JS}{scripts}</script></body></html>"""
 
 
